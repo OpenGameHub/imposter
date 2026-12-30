@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffd23f">
+  <title>Imposter</title>
+  <meta name="description" content="One phone, one secret word, and someone who has no idea what it is. Free party game, no ads.">
+  <link rel="icon" href="src/icon.png">
+  <link rel="apple-touch-icon" href="src/icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <section id="screen-setup" class="screen">
+      <h1 class="logo" aria-label="Imposter"><span aria-hidden="true">Imp</span><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20"/><g fill="#fff"><ellipse cx="13" cy="19" rx="6" ry="7"/><ellipse cx="28" cy="19" rx="6" ry="7"/></g><g class="pupils"><circle cx="13" cy="20" r="3"/><circle cx="28" cy="20" r="3"/></g></svg><span aria-hidden="true">ster</span></h1>
+      <p>Everyone gets the secret word, except the imposter. Find out who is faking.</p>
+
+      <form id="name-form">
+        <label for="name">Players</label>
+        <div class="row">
+          <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Name">
+          <button class="btn">Add</button>
+        </div>
+        <p id="name-error" class="error" role="alert"></p>
+      </form>
+      <ul id="players" class="chips"></ul>
+
+      <fieldset>
+        <legend>Imposters</legend>
+        <div class="row">
+          <label class="pick"><input type="radio" name="imposters" value="1"><span>One</span></label>
+          <label class="pick"><input type="radio" name="imposters" value="2"><span>Two</span></label>
+        </div>
+        <p id="two-note" class="note">Two imposters needs 5 players.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Words about</legend>
+        <div id="categories" class="chips"></div>
+      </fieldset>
+
+      <label class="switch"><input id="hint" type="checkbox"><span>Tell the imposter the category</span></label>
+
+      <button id="start" class="btn main"></button>
+    </section>
+
+    <section id="screen-pass" class="screen" hidden>
+      <button class="btn quiet quit">Quit</button>
+      <p id="pass-count"></p>
+      <h2>Pass the phone to <strong id="pass-name" class="huge"></strong></h2>
+      <button id="card" class="card">
+        <span id="secret" class="secret" aria-live="polite"></span>
+        <span class="cover">Hold to look</span>
+      </button>
+      <p>Only you should see this. Let go to hide it.</p>
+      <button id="pass-next" class="btn main"></button>
+    </section>
+
+    <section id="screen-clues" class="screen" hidden>
+      <button class="btn quiet quit">Quit</button>
+      <h2><strong id="starter" class="huge"></strong> starts</h2>
+      <p>Take turns saying one word that fits the secret word. Too vague looks guilty. Too clear gives it away.</p>
+      <ol id="order"></ol>
+      <p>Go around once or twice, then argue about it.</p>
+      <button id="to-vote" class="btn main">Vote</button>
+    </section>
+
+    <section id="screen-vote" class="screen" hidden>
+      <button class="btn quiet quit">Quit</button>
+      <h2 id="vote-title" class="big"></h2>
+      <p id="vote-help"></p>
+      <div id="suspects"></div>
+      <button id="accuse" class="btn main"></button>
+    </section>
+
+    <section id="screen-result" class="screen" hidden>
+      <h2 id="result-title" class="huge" tabindex="-1"></h2>
+      <p id="result-who"></p>
+      <div id="last-guess">
+        <p id="guess-help"></p>
+        <button id="show-word" class="btn main">Show the word</button>
+      </div>
+      <div id="word-box">
+        <p>The word was</p>
+        <p id="the-word" class="card secret"></p>
+      </div>
+      <div id="guess-buttons">
+        <p>Was the guess right?</p>
+        <div class="row">
+          <button id="guess-yes" class="btn">Yes</button>
+          <button id="guess-no" class="btn">No</button>
+        </div>
+      </div>
+      <div id="score-box">
+        <h3>Scores</h3>
+        <ol id="scores"></ol>
+        <button id="again" class="btn main">Play again</button>
+        <button id="change" class="btn quiet">Change players</button>
+      </div>
+    </section>
+
+    <dialog id="quit-dialog">
+      <h2>Quit this round?</h2>
+      <p>Players and scores stay.</p>
+      <div class="row">
+        <button id="quit-no" class="btn" autofocus>Keep playing</button>
+        <button id="quit-yes" class="btn">Quit round</button>
+      </div>
+    </dialog>
+  </main>
+  <script src="src/words.js"></script>
+  <script src="src/rules.js"></script>
+  <script src="src/plays.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
