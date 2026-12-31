@@ -20,8 +20,11 @@
 A word party game for 3 to 12 people and one phone, in the browser or on Android. Everyone sees the secret word except the imposter, who has to fake it.
 
 - **One or two imposters** (two needs at least 5 players)
-- **175 words in 7 categories**, with no repeats until your categories run out
-- **Hold to look**: letting go hides the card at once, so passing the phone gives nothing away
+- **300 words in 12 categories**, plus your own words, with no repeats until they run out
+- **You set the difficulty**: the imposter sees nothing, the category or a hint
+- **Hold to flip**: letting go hides the word at once, so passing the phone gives nothing away
+- **Fair starts**: recent starters sit out, and the direction around the table changes
+- **Seat order**: drag the names to match how you sit
 - **Scores** across rounds
 - **Works offline**, with no ads or accounts. The browser version counts plays with [GoatCounter](https://www.goatcounter.com), which uses no cookies and also notes country and browser type; the app sends nothing
 
@@ -38,9 +41,9 @@ The Android app needs Android 8.0 or later. Android asks you to allow installs f
 
 ## Screenshots
 
-| Players | Your card | Clues | Vote |
+| Players | Your card | Who goes first | The reveal |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/setup.png" alt="Player names, imposter count and word categories" width="200"> | <img src="docs/card.png" alt="A card that says you are the imposter" width="200"> | <img src="docs/clues.png" alt="Who starts and the turn order" width="200"> | <img src="docs/vote.png" alt="Picking a suspect" width="200"> |
+| <img src="docs/setup.png" alt="Player names, imposter count and word categories" width="200"> | <img src="docs/card.png" alt="A card that says you are the imposter" width="200"> | <img src="docs/spin.png" alt="A face looking around the table for the first player" width="200"> | <img src="docs/reveal.png" alt="The accused player's card turned over" width="200"> |
 
 ## Run it locally
 
@@ -71,9 +74,10 @@ The first build creates your own signing key. Android refuses to install your bu
 
 | Path | What it does |
 |---|---|
-| `src/words.js` | The words, grouped by category |
+| `src/words.js` | The words and their hints, grouped by category |
 | `src/rules.js` | Picks the word, imposters and starter, and scores a round |
-| `src/main.js` | Screens and input |
+| `src/main.js` | Screens, input and animation |
+| `src/audio.js` | Sound effects, made with Web Audio |
 | `src/plays.js` | Adds one to the public play count on the live site |
 | `android/` | A small Android app that shows the same web game |
 | `docs/` | Images for this page |

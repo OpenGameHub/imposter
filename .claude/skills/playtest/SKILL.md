@@ -9,9 +9,10 @@ Use whichever browser automation you have. If you have none, list the checks bel
 
 1. Open `index.html` at 412x824, the size of a common phone.
 2. Add 5 players and choose two imposters.
-3. Hold each card. It shows the word or "You are the imposter", and `#secret` is empty after you let go.
+3. Hold each card. It shows the word or "You are the imposter", and `#secret` is empty after you let go. A tap shorter than 450 ms does not unlock the next player.
 4. Play three rounds: imposters caught with a wrong guess, caught with a right guess, and one imposter missed. Check the winner and scores each time.
-5. Reload and confirm that the names are still there.
+5. Drag a name to another seat, and check that the pass order follows.
+6. Reload and confirm that the names and their order are still there.
 
 Done when all of that works, screenshots look right and the console has no errors.
 

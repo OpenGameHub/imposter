@@ -4,22 +4,37 @@ const assert = require('node:assert');
 const R = require('../src/rules.js');
 const words = require('../src/words.js');
 
-const setup = (o) => ({ players: 6, imposters: 2, categories: Object.keys(words), words, used: [], ...o });
+const setup = (o) => ({ players: 6, imposters: 2, packs: words, ...o });
 
-test('every seat can be imposter and starter, and imposters are distinct', () => {
-  const imp = new Set(), start = new Set();
+test('every seat can be imposter and starter, and starting proves nothing', () => {
+  const imp = new Set(), start = new Set(), directions = new Set();
   let imposterStarted = false;
   for (let i = 0; i < 3000; i++) {
     const r = R.newRound(setup());
     assert.strictEqual(new Set(r.imposters).size, 2);
     r.imposters.forEach((x) => imp.add(x));
     start.add(r.starter);
+    directions.add((r.order[1] - r.order[0] + 6) % 6);
+    assert.strictEqual(r.order[0], r.starter);
+    assert.strictEqual(new Set(r.order).size, 6);
     imposterStarted ||= r.imposters.includes(r.starter);
-    assert.ok(words[r.category].includes(r.word));
+    assert.ok(words[r.category].some((w) => w.word === r.word && w.hint === r.hint));
   }
   assert.strictEqual(imp.size, 6);
   assert.strictEqual(start.size, 6);
+  assert.deepStrictEqual([...directions].sort(), [1, 5]);
   assert.ok(imposterStarted);
+});
+
+test('recent starters sit out', () => {
+  for (let players = 3; players <= 12; players++) {
+    const recent = [];
+    for (let i = 0; i < 200; i++) {
+      const { starter } = R.newRound(setup({ players, recentStarters: recent }));
+      assert.ok(!recent.slice(-Math.floor(players / 2)).includes(starter));
+      recent.push(starter);
+    }
+  }
 });
 
 test('small groups get one imposter', () => {
@@ -27,21 +42,40 @@ test('small groups get one imposter', () => {
   assert.strictEqual(R.newRound(setup({ players: 5 })).imposters.length, 2);
 });
 
-test('words do not repeat until the pack runs out', () => {
+test('words do not repeat until the packs run out', () => {
+  const packs = { Jobs: words.Jobs };
   let used = ['Pizza'];
   const seen = [];
   for (let i = 0; i < words.Jobs.length; i++) {
-    const r = R.newRound(setup({ categories: ['Jobs'], used }));
+    const r = R.newRound(setup({ packs, used, lastCategory: 'Jobs' }));
     seen.push(r.word); used = r.used;
   }
   assert.strictEqual(new Set(seen).size, words.Jobs.length);
-  const again = R.newRound(setup({ categories: ['Jobs'], used }));
+  const again = R.newRound(setup({ packs, used }));
   assert.deepStrictEqual(again.used, ['Pizza', again.word]);
 });
 
-test('no word is in two packs', () => {
+test('the category changes every round while another has words left', () => {
+  let last, used = [];
+  for (let i = 0; i < 100; i++) {
+    const r = R.newRound(setup({ used, lastCategory: last }));
+    assert.notStrictEqual(r.category, last);
+    last = r.category; used = r.used;
+  }
+});
+
+test('every word is in one pack and has a hint that does not contain it', () => {
   const all = Object.values(words).flat();
-  assert.strictEqual(new Set(all).size, all.length);
+  assert.strictEqual(new Set(all.map((w) => w.word.toLowerCase())).size, all.length);
+  for (const { word, hint } of all) {
+    assert.ok(hint, word);
+    assert.ok(!word.toLowerCase().split(' ').some((p) => hint.toLowerCase().split(' ').includes(p)), word);
+  }
+});
+
+test('own words: split, trimmed, no repeats', () => {
+  assert.deepStrictEqual(R.parseWords(' Goa trip, goa  trip\nBoss ,,'), [{ word: 'Goa trip' }, { word: 'Boss' }]);
+  assert.strictEqual(R.newRound(setup({ packs: { Own: R.parseWords('Boss'), Empty: [] } })).word, 'Boss');
 });
 
 test('the group must catch every imposter', () => {

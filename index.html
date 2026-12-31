@@ -11,20 +11,31 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <template id="face">
+    <svg class="face" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20"/><g class="eyes"><g fill="#fff"><ellipse cx="13" cy="19" rx="6" ry="7"/><ellipse cx="28" cy="19" rx="6" ry="7"/></g><g class="pupils"><circle cx="13" cy="19" r="3"/><circle cx="28" cy="19" r="3"/></g></g></svg>
+  </template>
+
   <main id="app">
     <section id="screen-setup" class="screen">
-      <h1 class="logo" aria-label="Imposter"><span aria-hidden="true">Imp</span><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20"/><g fill="#fff"><ellipse cx="13" cy="19" rx="6" ry="7"/><ellipse cx="28" cy="19" rx="6" ry="7"/></g><g class="pupils"><circle cx="13" cy="20" r="3"/><circle cx="28" cy="20" r="3"/></g></svg><span aria-hidden="true">ster</span></h1>
+      <h1 class="logo" aria-label="Imposter"><span aria-hidden="true">Imp</span><i data-face></i><span aria-hidden="true">ster</span></h1>
       <p>Everyone gets the secret word, except the imposter. Find out who is faking.</p>
 
-      <form id="name-form">
-        <label for="name">Players</label>
-        <div class="row">
-          <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Name">
-          <button class="btn">Add</button>
+      <div>
+        <form id="name-form">
+          <label for="name">Players</label>
+          <div class="row">
+            <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Name">
+            <button class="btn">Add</button>
+          </div>
+          <p id="name-error" class="error" role="alert"></p>
+        </form>
+        <ol id="players" class="chips"></ol>
+        <div id="sort-tools" class="tools">
+          <p>Drag into seat order.</p>
+          <button id="sort-shuffle" class="link">Shuffle</button>
+          <button id="sort-az" class="link">A to Z</button>
         </div>
-        <p id="name-error" class="error" role="alert"></p>
-      </form>
-      <ul id="players" class="chips"></ul>
+      </div>
 
       <fieldset>
         <legend>Imposters</legend>
@@ -36,34 +47,62 @@
       </fieldset>
 
       <fieldset>
-        <legend>Words about</legend>
-        <div id="categories" class="chips"></div>
+        <legend>The imposter sees</legend>
+        <div class="row">
+          <label class="pick"><input type="radio" name="hint" value="none"><span>Nothing</span></label>
+          <label class="pick"><input type="radio" name="hint" value="category"><span>Category</span></label>
+          <label class="pick"><input type="radio" name="hint" value="word"><span>A hint</span></label>
+        </div>
+        <p id="hint-note" class="note"></p>
       </fieldset>
 
-      <label class="switch"><input id="hint" type="checkbox"><span>Tell the imposter the category</span></label>
+      <fieldset>
+        <legend>Words about</legend>
+        <div id="categories" class="chips"></div>
+        <div class="tools">
+          <button id="packs-all" class="link">All</button>
+          <button id="packs-random" class="link">Pick 4 for us</button>
+        </div>
+        <label for="own" class="own-label">Your own words</label>
+        <textarea id="own" rows="2" maxlength="3000" placeholder="Uncle Bob, our school, that trip"></textarea>
+        <p id="own-note" class="note"></p>
+      </fieldset>
 
-      <button id="start" class="btn main"></button>
+      <label class="switch"><input id="sound" type="checkbox"><span>Sound</span></label>
+
+      <div class="dock"><button id="start" class="btn main"></button></div>
     </section>
 
     <section id="screen-pass" class="screen" hidden>
       <button class="btn quiet quit">Quit</button>
       <p id="pass-count"></p>
       <h2>Pass the phone to <strong id="pass-name" class="huge"></strong></h2>
-      <button id="card" class="card">
-        <span id="secret" class="secret" aria-live="polite"></span>
-        <span class="cover">Hold to look</span>
-      </button>
-      <p>Only you should see this. Let go to hide it.</p>
+      <div id="deck">
+        <button id="card" aria-describedby="pass-tip">
+          <span class="inner">
+            <span class="side front"><i data-face></i><span id="card-label">Hold to flip</span></span>
+            <span id="secret" class="side back secret" aria-live="polite"></span>
+          </span>
+        </button>
+      </div>
+      <p id="pass-tip">Only you should see this. Let go to hide it.</p>
       <button id="pass-next" class="btn main"></button>
+    </section>
+
+    <section id="screen-spin" class="screen" hidden>
+      <button class="btn quiet quit">Quit</button>
+      <h2 class="big">Who goes first?</h2>
+      <div id="table"><i data-face></i></div>
     </section>
 
     <section id="screen-clues" class="screen" hidden>
       <button class="btn quiet quit">Quit</button>
-      <h2><strong id="starter" class="huge"></strong> starts</h2>
-      <p>Take turns saying one word that fits the secret word. Too vague looks guilty. Too clear gives it away.</p>
-      <ol id="order"></ol>
-      <p>Go around once or twice, then argue about it.</p>
-      <button id="to-vote" class="btn main">Vote</button>
+      <p id="round-count"></p>
+      <h2 id="turn" aria-live="polite"><strong id="turn-name" class="huge"></strong> <span id="turn-what"></span></h2>
+      <p>One word that fits the secret word. Too vague looks guilty. Too clear gives it away.</p>
+      <ol id="order" class="chips"></ol>
+      <button id="turn-next" class="btn main"></button>
+      <button id="turn-vote" class="btn"></button>
     </section>
 
     <section id="screen-vote" class="screen" hidden>
@@ -72,6 +111,11 @@
       <p id="vote-help"></p>
       <div id="suspects"></div>
       <button id="accuse" class="btn main"></button>
+    </section>
+
+    <section id="screen-reveal" class="screen" hidden>
+      <h2 id="reveal-title" class="big"></h2>
+      <div id="reveal-cards" aria-live="polite"></div>
     </section>
 
     <section id="screen-result" class="screen" hidden>
@@ -83,7 +127,7 @@
       </div>
       <div id="word-box">
         <p>The word was</p>
-        <p id="the-word" class="card secret"></p>
+        <p id="the-word" class="secret"></p>
       </div>
       <div id="guess-buttons">
         <p>Was the guess right?</p>
@@ -108,9 +152,11 @@
         <button id="quit-yes" class="btn">Quit round</button>
       </div>
     </dialog>
+    <div id="party" aria-hidden="true"></div>
   </main>
   <script src="src/words.js"></script>
   <script src="src/rules.js"></script>
+  <script src="src/audio.js"></script>
   <script src="src/plays.js"></script>
   <script src="src/main.js"></script>
 </body>
