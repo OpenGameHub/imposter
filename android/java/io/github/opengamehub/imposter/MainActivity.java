@@ -10,7 +10,7 @@ public class MainActivity extends Activity {
     // Back acts like Escape in the game; returns true when there is nothing left to go back to.
     private static final String BACK_JS =
         "(function () {"
-        + "if (!document.getElementById('screen-setup').hidden) return true;"
+        + "if (!document.getElementById('screen-setup').hidden && !document.querySelector('dialog[open]')) return true;"
         + "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));"
         + "return false;"
         + "})()";

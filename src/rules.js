@@ -6,32 +6,69 @@
   // Two imposters among four players would already be half the table.
   const maxImposters = (players) => (players >= 5 ? 2 : 1);
 
+  // What the imposter's card says about the word: its category or its hint. Own words have no
+  // hint, so they show the category.
+  const clueFor = (round, help) => (help === 'hint' && round.hint ? `Hint: ${round.hint}` : `Category: ${round.category}`);
+
   // Returns the cleaned name, or an error the player can act on.
   function checkName(raw, names) {
     const name = raw.trim().replace(/\s+/g, ' ');
-    if (!name) return { error: 'Type a name first.' };
-    if (names.length >= MAX_PLAYERS) return { error: `${MAX_PLAYERS} players is the limit.` };
-    if (names.some((n) => n.toLowerCase() === name.toLowerCase())) return { error: `${name} is already in. Add an initial.` };
+    if (!name) return { error: 'Who’s that? Type a name first.' };
+    if (names.length >= MAX_PLAYERS) return { error: `${MAX_PLAYERS} players is all we can fit.` };
+    if (names.some((n) => n.toLowerCase() === name.toLowerCase())) return { error: `${name} is already playing. Try a nickname?` };
     return { name };
   }
 
-  // used: words already played. They come back only when the chosen packs run out.
-  function newRound({ players, imposters, categories, words, used }, rand = Math.random) {
-    const all = categories.flatMap((category) => words[category].map((word) => ({ category, word })));
-    const fresh = all.filter((w) => !used.includes(w.word));
-    const pool = fresh.length ? fresh : all;
-    const pick = pool[Math.floor(rand() * pool.length)];
-    const seats = Array.from({ length: players }, (_, i) => i);
-    const chosen = [];
-    for (let i = 0; i < Math.min(imposters, maxImposters(players)); i++) {
-      chosen.push(seats.splice(Math.floor(rand() * seats.length), 1)[0]);
+  // Whole number from 0 to n - 1, from the system's random source.
+  const randomInt = (n) => root.crypto.getRandomValues(new Uint32Array(1))[0] % n;
+
+  function shuffle(list, rand = randomInt) {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
     }
+    return out;
+  }
+
+  // The player's own words: split on commas and lines, no repeats.
+  function parseWords(text) {
+    const seen = new Set();
+    return text.split(/[,\n]/).map((w) => w.trim().replace(/\s+/g, ' ').slice(0, 24))
+      .filter((w) => w && !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase()))
+      .map((word) => ({ word }));
+  }
+
+  // packs: { category: [{ word, hint }] }. used: words already played; they come back only when
+  // every chosen pack runs out. recentStarters: seats that started lately, newest last.
+  function newRound({ players, imposters, packs, used = [], lastCategory, recentStarters = [] }, rand = randomInt) {
+    const all = Object.keys(packs).filter((c) => packs[c].length);
+    const isFresh = (w) => !used.includes(w.word);
+    let open = all.filter((c) => packs[c].some(isFresh));
+    let kept = used;
+    if (!open.length) {
+      open = all;
+      kept = used.filter((u) => !all.some((c) => packs[c].some((w) => w.word === u)));
+    }
+    // Category first, so a big pack does not crowd out a small one, and never twice in a row.
+    if (open.length > 1) open = open.filter((c) => c !== lastCategory);
+    const category = open[rand(open.length)];
+    const pool = packs[category].filter((w) => !kept.includes(w.word));
+    const { word, hint } = pool[rand(pool.length)];
+
+    const seats = Array.from({ length: players }, (_, i) => i);
+    // Recent starters sit out, so the start moves around. This depends only on past starts,
+    // never on who the imposter is, so it proves nothing.
+    const resting = recentStarters.slice(-Math.floor(players / 2));
+    const ready = seats.filter((s) => !resting.includes(s));
+    const starter = ready[rand(ready.length)];
+    const step = rand(2) ? 1 : players - 1;
     return {
-      ...pick,
-      imposters: chosen.sort((a, b) => a - b),
-      // Chosen from everyone: skipping imposters would prove the starter innocent.
-      starter: Math.floor(rand() * players),
-      used: fresh.length ? [...used, pick.word] : [...used.filter((u) => !all.some((w) => w.word === u)), pick.word],
+      category, word, hint,
+      imposters: shuffle(seats, rand).slice(0, Math.min(imposters, maxImposters(players))).sort((a, b) => a - b),
+      starter,
+      order: seats.map((k) => (starter + k * step) % players),
+      used: [...kept, word],
     };
   }
 
@@ -43,7 +80,7 @@
     return groupWon ? (isImposter ? 0 : 1) : (isImposter ? 2 : 0);
   };
 
-  const api = { MIN_PLAYERS, MAX_PLAYERS, maxImposters, checkName, newRound, allCaught, points };
+  const api = { MIN_PLAYERS, MAX_PLAYERS, clueFor, maxImposters, checkName, shuffle, parseWords, newRound, allCaught, points };
   root.ImposterRules = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
