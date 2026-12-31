@@ -51,14 +51,13 @@
       </div>
 
       <fieldset>
-        <legend>Level</legend>
+        <legend>What the imposter sees</legend>
         <div class="tray">
           <div class="options">
-            <label class="option"><input type="radio" name="level" value="easy"><span><i data-face></i>Easy</span></label>
-            <label class="option"><input type="radio" name="level" value="medium"><span><i data-face></i>Medium</span></label>
-            <label class="option"><input type="radio" name="level" value="hard"><span><i data-face></i>Hard</span></label>
+            <label class="option"><input type="radio" name="help" value="category"><span>Category</span></label>
+            <label class="option"><input type="radio" name="help" value="hint"><span>Hint</span></label>
           </div>
-          <p id="level-note" aria-live="polite"></p>
+          <p id="help-note" aria-live="polite"></p>
         </div>
       </fieldset>
 
@@ -102,7 +101,6 @@
       <header class="bar"><p id="round-count" class="pill"></p><button class="btn small quit"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>Quit</button></header>
       <h2 tabindex="-1" id="turn" aria-live="polite"><strong id="turn-name" class="huge"></strong> <span id="turn-what"></span></h2>
       <p id="clue-line" class="bubble"></p>
-      <div id="timer"><i></i><b></b></div>
       <ol id="order" class="pills"></ol>
       <button id="turn-next" class="btn main"></button>
       <button id="turn-vote" class="btn"></button>

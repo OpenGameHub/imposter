@@ -6,19 +6,9 @@
   // Two imposters among four players would already be half the table.
   const maxImposters = (players) => (players >= 5 ? 2 : 1);
 
-  // How much help the imposter gets, and how long each clue may take (0: no limit).
-  const LEVELS = {
-    easy: { sees: 'hint', seconds: 0 },
-    medium: { sees: 'category', seconds: 0 },
-    hard: { sees: 'nothing', seconds: 15 },
-  };
-
-  // What the imposter's card says about the word. Own words have no hint, so they show the category.
-  function clueFor(round, level) {
-    const { sees } = LEVELS[level];
-    if (sees === 'nothing') return '';
-    return sees === 'hint' && round.hint ? `Hint: ${round.hint}` : `Category: ${round.category}`;
-  }
+  // What the imposter's card says about the word: its category or its hint. Own words have no
+  // hint, so they show the category.
+  const clueFor = (round, help) => (help === 'hint' && round.hint ? `Hint: ${round.hint}` : `Category: ${round.category}`);
 
   // Returns the cleaned name, or an error the player can act on.
   function checkName(raw, names) {
@@ -90,7 +80,7 @@
     return groupWon ? (isImposter ? 0 : 1) : (isImposter ? 2 : 0);
   };
 
-  const api = { MIN_PLAYERS, MAX_PLAYERS, LEVELS, clueFor, maxImposters, checkName, shuffle, parseWords, newRound, allCaught, points };
+  const api = { MIN_PLAYERS, MAX_PLAYERS, clueFor, maxImposters, checkName, shuffle, parseWords, newRound, allCaught, points };
   root.ImposterRules = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

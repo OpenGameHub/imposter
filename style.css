@@ -94,11 +94,6 @@ textarea { display: block; width: 100%; font: inherit; font-weight: 600; color: 
 .option:has(:disabled) { cursor: default; }
 .option :disabled + span { color: #67616f; }
 .option :focus-visible + span { outline: 4px solid #2b50ff; outline-offset: 2px; }
-.option .face { width: 40px; }
-/* The faces show the level: wide awake, unsure, then nearly blind. */
-.option .eyes { animation: none; }
-[value=medium] + span .eyes { transform: scaleY(.62); }
-[value=hard] + span .eyes { transform: scaleY(.16); }
 #categories { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #categories .option > span { flex-direction: row; justify-content: flex-start; gap: 10px; border-color: var(--ink); text-align: left; overflow-wrap: anywhere; }
 .box { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 3px solid var(--ink); border-radius: 7px; background: var(--paper); }
@@ -138,10 +133,6 @@ ol { padding: 0; list-style: none; }
 #order li { background: var(--c); }
 #order .done { opacity: .45; }
 #order .now { background: var(--ink); color: #fff; }
-#timer { position: relative; height: 38px; border: 3px solid var(--ink); border-radius: 99px; background: var(--paper); overflow: hidden; display: grid; place-items: center; }
-#timer i { position: absolute; inset: 0; background: var(--pick); transform-origin: left; }
-#timer b { position: relative; }
-#timer.over { background: var(--ink); color: #fff; }
 .steps { counter-reset: step; background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 14px 16px; display: grid; gap: 9px; }
 .steps li { counter-increment: step; display: flex; gap: 11px; font-weight: 600; line-height: 1.35; }
 .steps li::before { content: counter(step); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 14px; font-weight: 800; line-height: 24px; text-align: center; }

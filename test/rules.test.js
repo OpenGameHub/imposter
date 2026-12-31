@@ -93,11 +93,11 @@ test('names: trimmed, unique, capped', () => {
   assert.ok(R.checkName('x', Array(12).fill('n')).error);
 });
 
-test('each level gives the imposter less help', () => {
-  const round = { word: 'Pizza', category: 'Food', hint: 'Share' };
-  assert.deepStrictEqual(['easy', 'medium', 'hard'].map((l) => R.clueFor(round, l)), ['Hint: Share', 'Category: Food', '']);
-  assert.strictEqual(R.clueFor({ word: 'Boss', category: 'Your own words' }, 'easy'), 'Category: Your own words');
-  assert.ok(R.LEVELS.hard.seconds > 0);
+test('the imposter sees the category or the hint', () => {
+  const round = { word: 'Toothbrush', category: 'Things', hint: 'Routine' };
+  assert.strictEqual(R.clueFor(round, 'category'), 'Category: Things');
+  assert.strictEqual(R.clueFor(round, 'hint'), 'Hint: Routine');
+  assert.strictEqual(R.clueFor({ word: 'Boss', category: 'Your own words' }, 'hint'), 'Category: Your own words');
 });
 
 test('card lines are close in length, so they do not give the imposter away', () => {

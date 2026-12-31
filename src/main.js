@@ -13,23 +13,19 @@
   const LOOK_MS = 450; // long enough for the card to turn and be read
 
   const NOTES = {
-    easy: 'The imposter gets a little hint. Say the word is Pizza, they’d see “Share”.',
-    medium: 'The imposter only knows the topic. Say the word is Pizza, they’d see “Food”.',
-    hard: `The imposter gets nothing at all, and you each have ${R.LEVELS.hard.seconds} seconds to talk.`,
+    category: 'If the word is Toothbrush, they’d see “Things”.',
+    hint: 'If the word is Toothbrush, they’d see “Routine”.',
   };
 
   // off: packs switched off, so packs added in an update start switched on.
-  const save = { names: [], imposters: 1, off: [], level: 'medium', own: '', sound: true, used: [], lastCategory: '' };
+  const save = { names: [], imposters: 1, off: [], help: 'category', own: '', sound: true, used: [], lastCategory: '' };
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch { /* unreadable save: use defaults */ }
-  // Version 0.0.1 stored the chosen packs and a yes/no hint.
+  // Version 0.0.1 stored the chosen packs and a yes/no hint. The imposter now always gets some help.
   if (save.categories) {
     save.off = ['Food', 'Animals', 'Places', 'Things', 'Jobs', 'Sports', 'Life'].filter((c) => !save.categories.includes(c));
     delete save.categories;
   }
-  if ('hint' in save) {
-    save.level = save.hint ? 'medium' : 'hard';
-    delete save.hint;
-  }
+  delete save.hint;
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode: play on without saving */ } };
 
   const players = [];
@@ -232,11 +228,11 @@
       r.disabled = r.value === '2' && !twoOk;
     });
     $('two-note').hidden = twoOk;
-    all('[name=level]').forEach((r) => { r.checked = r.value === save.level; });
-    $('level-note').textContent = NOTES[save.level];
+    all('[name=help]').forEach((r) => { r.checked = r.value === save.help; });
+    $('help-note').textContent = NOTES[save.help];
     all('#categories input').forEach((b) => { b.checked = !save.off.includes(b.value); });
     const own = R.parseWords(save.own).length;
-    $('own-note').textContent = own ? `${own} word${own > 1 ? 's' : ''} added. We can’t make hints for these, so on Easy the imposter just hears it’s one of yours.` : 'Inside jokes welcome. Put a comma between them.';
+    $('own-note').textContent = own ? `${own} word${own > 1 ? 's' : ''} added. We can’t make hints for these, so the imposter just hears it’s one of yours.` : 'Inside jokes welcome. Put a comma between them.';
     const packs = Object.keys(WORDS).filter((c) => !save.off.includes(c));
     const summary = packs.length === Object.keys(WORDS).length ? `All ${packs.length} categories`
       : packs.length > 3 ? `${packs.length} categories` : packs.join(', ');
@@ -248,7 +244,7 @@
   }
 
   all('[name=imposters]').forEach((r) => { r.onchange = () => { save.imposters = Number(r.value); drawSetup(); }; });
-  all('[name=level]').forEach((r) => { r.onchange = () => { save.level = r.value; Sound.pop(); drawSetup(); }; });
+  all('[name=help]').forEach((r) => { r.onchange = () => { save.help = r.value; Sound.pop(); drawSetup(); }; });
   $('words-open').onclick = () => $('words-dialog').showModal();
   $('words-close').onclick = $('words-done').onclick = () => $('words-dialog').close();
   $('words-dialog').onclick = (e) => { if (e.target === $('words-dialog')) $('words-dialog').close(); };
@@ -313,7 +309,7 @@
   function openCard() {
     if (card.classList.contains('open')) return;
     const imposter = round.imposters.includes(seat);
-    const clue = imposter ? R.clueFor(round, save.level) : '';
+    const clue = imposter ? R.clueFor(round, save.help) : '';
     const small = make('small', (clue && clue + '. ') + tip);
     $('secret').replaceChildren(imposter ? 'You’re the imposter' : round.word, small);
     card.classList.add('open');
@@ -407,27 +403,8 @@
     }));
     $('turn-next').textContent = lastOfLap ? 'Time to vote' : `Next: ${players[round.order[now + 1]].name}`;
     $('turn-vote').textContent = lastOfLap ? 'One more round' : 'Vote now';
-    const here = show('clues', player.color);
-    runTimer(here);
+    show('clues', player.color);
     move($('turn-name'), [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 280);
-  }
-  // On Hard, the timer only nags: the table decides what a late clue costs.
-  async function runTimer(here) {
-    const { seconds } = R.LEVELS[save.level];
-    const [fill, label] = $('timer').children;
-    $('timer').hidden = !seconds;
-    $('timer').classList.remove('over');
-    if (!seconds) return;
-    move(fill, [{ transform: 'none' }, { transform: 'scaleX(0)' }], seconds * 1000, 'linear', { fill: 'forwards' });
-    for (let left = seconds; left > 0; left--) {
-      label.textContent = left;
-      if (left <= 5) Sound.tick();
-      await wait(1000);
-      if (here !== visit) return;
-    }
-    label.textContent = 'Time’s up!';
-    $('timer').classList.add('over');
-    Sound.drum();
   }
   const nextTurn = () => { turn++; Sound.pop(); drawTurn(); };
   const lapDone = () => turn % players.length === players.length - 1;

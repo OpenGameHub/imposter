@@ -21,7 +21,7 @@ A word party game for 3 to 12 people and one phone, in the browser or on Android
 
 - **One or two imposters** (two needs at least 5 players)
 - **300 words in 12 categories**, plus your own words, with no repeats until they run out
-- **Three levels**: on Easy the imposter gets a hint, on Medium the category, and on Hard nothing, with 15 seconds for each clue
+- **Help for the imposter**: choose if they see the category or a hint. For Toothbrush, that is "Things" or "Routine"
 - **Hold to flip**: letting go hides the word at once, so passing the phone gives nothing away
 - **Fair starts**: recent starters sit out, and the direction around the table changes
 - **Seat order**: drag the names to match how you sit
