@@ -92,3 +92,10 @@ test('names: trimmed, unique, capped', () => {
   assert.ok(R.checkName('  ', []).error);
   assert.ok(R.checkName('x', Array(12).fill('n')).error);
 });
+
+test('each level gives the imposter less help', () => {
+  const round = { word: 'Pizza', category: 'Food', hint: 'Share' };
+  assert.deepStrictEqual(['easy', 'medium', 'hard'].map((l) => R.clueFor(round, l)), ['Hint: Share', 'Category: Food', '']);
+  assert.strictEqual(R.clueFor({ word: 'Boss', category: 'Your own words' }, 'easy'), 'Category: Your own words');
+  assert.ok(R.LEVELS.hard.seconds > 0);
+});

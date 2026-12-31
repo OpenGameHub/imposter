@@ -21,7 +21,7 @@ A word party game for 3 to 12 people and one phone, in the browser or on Android
 
 - **One or two imposters** (two needs at least 5 players)
 - **300 words in 12 categories**, plus your own words, with no repeats until they run out
-- **You set the difficulty**: the imposter sees nothing, the category or a hint
+- **Three levels**: on Easy the imposter gets a hint, on Medium the category, and on Hard nothing, with 15 seconds for each clue
 - **Hold to flip**: letting go hides the word at once, so passing the phone gives nothing away
 - **Fair starts**: recent starters sit out, and the direction around the table changes
 - **Seat order**: drag the names to match how you sit
@@ -41,9 +41,9 @@ The Android app needs Android 8.0 or later. Android asks you to allow installs f
 
 ## Screenshots
 
-| Players | Your card | Who goes first | The reveal |
+| Players | Your card | Who goes first | Caught |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/setup.png" alt="Player names, imposter count and word categories" width="200"> | <img src="docs/card.png" alt="A card that says you are the imposter" width="200"> | <img src="docs/spin.png" alt="A face looking around the table for the first player" width="200"> | <img src="docs/reveal.png" alt="The accused player's card turned over" width="200"> |
+| <img src="docs/setup.png" alt="Player names, imposter count and word categories" width="200"> | <img src="docs/card.png" alt="A card that says you are the imposter" width="200"> | <img src="docs/spin.png" alt="A face looking around the table for the first player" width="200"> | <img src="docs/caught.png" alt="The imposter is caught and gets one last guess" width="200"> |
 
 ## Run it locally
 

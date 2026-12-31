@@ -9,6 +9,7 @@ Pass-the-phone word party game in plain JavaScript, also packed into an Android 
 - **Keep the secret.** The word is in the page only while the card is held. Imposter and word cards share one layout, and cards sound and move the same, so nobody can tell them apart from across the table.
 - **Pure rules.** `src/rules.js` owns every game decision. `src/main.js` draws screens and handles input.
 - **Saves outlive releases.** Names and settings are in `localStorage` under `imposter.v1`. Keep old saves loading: give new fields a default in `save` in `src/main.js`.
+- **One control language.** Raised (`.btn`) is an action and black (`.btn.main`) is the main one on the screen. A choice sits in a white `.tray` with the chosen option in yellow. Flat pills only inform. No text links as buttons.
 - **Motion.** Animate through `move()` in `src/main.js`, which respects reduced motion. After an `await`, compare `visit` before touching the screen: the player may have quit.
 - **Escape means Back.** Android's Back button sends an Escape keydown. Every new screen handles Escape.
 - **Two packaging lists.** A new top-level file or folder must be copied in both `android/build.sh` and `.github/workflows/web.yml`.

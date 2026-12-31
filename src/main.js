@@ -11,15 +11,24 @@
   const KEY = 'imposter.v1';
   const LOOK_MS = 450; // long enough for the card to turn and be read
 
+  const NOTES = {
+    easy: 'The imposter gets a hint. If the word is Pizza, they see “Share”.',
+    medium: 'The imposter gets the category. If the word is Pizza, they see “Food”.',
+    hard: `The imposter gets nothing, and every clue has a ${R.LEVELS.hard.seconds}-second timer.`,
+  };
+
   // off: packs switched off, so packs added in an update start switched on.
-  const save = { names: [], imposters: 1, off: [], hint: 'category', own: '', sound: true, used: [], lastCategory: '' };
+  const save = { names: [], imposters: 1, off: [], level: 'medium', own: '', sound: true, used: [], lastCategory: '' };
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch { /* unreadable save: use defaults */ }
   // Version 0.0.1 stored the chosen packs and a yes/no hint.
   if (save.categories) {
     save.off = ['Food', 'Animals', 'Places', 'Things', 'Jobs', 'Sports', 'Life'].filter((c) => !save.categories.includes(c));
     delete save.categories;
   }
-  if (typeof save.hint === 'boolean') save.hint = save.hint ? 'category' : 'none';
+  if ('hint' in save) {
+    save.level = save.hint ? 'medium' : 'hard';
+    delete save.hint;
+  }
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode: play on without saving */ } };
 
   const players = [];
@@ -47,6 +56,14 @@
     return node;
   }
   const face = () => $('face').content.firstElementChild.cloneNode(true);
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(document.createElementNS('http://www.w3.org/2000/svg', 'use'));
+    svg.firstChild.setAttribute('href', '#i-' + name);
+    return svg;
+  }
   all('[data-face]').forEach((slot) => slot.replaceWith(face()));
 
   // Motion
@@ -72,6 +89,8 @@
     document.querySelector('meta[name=theme-color]').content = bg;
     $('party').replaceChildren();
     scrollTo(0, 0);
+    // The pressed button is gone now, so give the keyboard and screen readers a new place to start.
+    if (name !== 'setup') $('screen-' + name).querySelector('h2').focus({ preventScroll: true });
     return visit;
   }
 
@@ -93,7 +112,8 @@
         reorder(() => { players.splice(to, 0, players.splice(i, 1)[0]); });
         $('players').children[to].firstChild.focus();
       };
-      const x = make('button', '×');
+      const x = make('button', '');
+      x.append(icon('close'));
       x.className = 'remove';
       x.setAttribute('aria-label', 'Remove ' + p.name);
       x.onclick = () => { reorder(() => players.splice(i, 1)); $('name').focus({ preventScroll: true }); };
@@ -181,12 +201,17 @@
 
   $('categories').append(...Object.keys(WORDS).map((c) => {
     const label = make('label', '');
-    label.className = 'pick';
+    label.className = 'option';
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.value = c;
     box.onchange = () => { save.off = box.checked ? save.off.filter((o) => o !== c) : [...save.off, c]; drawSetup(); };
-    label.append(box, make('span', c));
+    const tick = make('i', '');
+    tick.className = 'box';
+    tick.append(icon('tick'));
+    const text = make('span', '');
+    text.append(tick, c);
+    label.append(box, text);
     return label;
   }));
 
@@ -199,16 +224,15 @@
       r.disabled = r.value === '2' && !twoOk;
     });
     $('two-note').hidden = twoOk;
-    all('[name=hint]').forEach((r) => { r.checked = r.value === save.hint; });
-    $('hint-note').textContent = {
-      none: 'Hardest: they only know they are the imposter.',
-      category: 'For the word Pizza, they see “Food”.',
-      word: 'Easiest: for the word Pizza, they see “Share”.',
-    }[save.hint];
+    all('[name=level]').forEach((r) => { r.checked = r.value === save.level; });
+    $('level-note').textContent = NOTES[save.level];
     all('#categories input').forEach((b) => { b.checked = !save.off.includes(b.value); });
     const own = R.parseWords(save.own).length;
-    $('own-note').textContent = !own ? 'Put a comma between words.'
-      : `${own} word${own > 1 ? 's' : ''} added.${save.hint === 'word' ? ' These have no hint, so the imposter sees that it is one of yours.' : ''}`;
+    $('own-note').textContent = own ? `${own} word${own > 1 ? 's' : ''} added. On Easy, these show the category because they have no hint.` : 'Put a comma between words.';
+    const packs = Object.keys(WORDS).filter((c) => !save.off.includes(c));
+    const summary = packs.length === Object.keys(WORDS).length ? `All ${packs.length} categories`
+      : packs.length > 3 ? `${packs.length} categories` : packs.join(', ');
+    $('words-summary').textContent = [summary, own ? `${own} of your own` : ''].filter(Boolean).join(' and ') || 'None chosen';
     const missing = R.MIN_PLAYERS - players.length;
     const words = Object.keys(chosenPacks()).length;
     $('start').disabled = missing > 0 || !words;
@@ -216,20 +240,27 @@
   }
 
   all('[name=imposters]').forEach((r) => { r.onchange = () => { save.imposters = Number(r.value); drawSetup(); }; });
-  all('[name=hint]').forEach((r) => { r.onchange = () => { save.hint = r.value; drawSetup(); }; });
+  all('[name=level]').forEach((r) => { r.onchange = () => { save.level = r.value; Sound.pop(); drawSetup(); }; });
+  $('words-open').onclick = () => $('words-dialog').showModal();
+  $('words-close').onclick = $('words-done').onclick = () => $('words-dialog').close();
+  $('words-dialog').onclick = (e) => { if (e.target === $('words-dialog')) $('words-dialog').close(); };
   $('packs-all').onclick = () => { save.off = []; Sound.pop(); drawSetup(); };
   $('packs-random').onclick = () => {
     const mixed = R.shuffle(Object.keys(WORDS));
     save.off = mixed.slice(4);
     Sound.pop();
     drawSetup();
-    all('#categories .pick').filter((p) => p.firstChild.checked).forEach((p, i) => pop(p, i * 60));
+    all('#categories .option').filter((p) => p.firstChild.checked).forEach((p, i) => pop(p, i * 60));
   };
   $('own').value = save.own;
   $('own').oninput = () => { save.own = $('own').value; drawSetup(); };
-  $('sound').checked = save.sound;
-  Sound.set(save.sound);
-  $('sound').onchange = () => { save.sound = $('sound').checked; Sound.set(save.sound); store(); Sound.pop(); };
+  function drawSound() {
+    Sound.set(save.sound);
+    $('sound').replaceChildren(icon(save.sound ? 'sound' : 'mute'));
+    $('sound').setAttribute('aria-pressed', save.sound);
+  }
+  $('sound').onclick = () => { save.sound = !save.sound; store(); drawSound(); Sound.pop(); };
+  drawSound();
 
   function startRound() {
     window.countPlay();
@@ -270,9 +301,9 @@
   function openCard() {
     if (card.classList.contains('open')) return;
     const imposter = round.imposters.includes(seat);
-    const clue = save.hint === 'none' ? '' : save.hint === 'word' && round.hint ? `Hint: ${round.hint}. ` : `Category: ${round.category}. `;
+    const clue = R.clueFor(round, save.level);
     const small = make('small', !imposter ? 'This is the secret word.'
-      : clue + (round.imposters.length > 1 ? 'There is one more imposter. Blend in.' : 'Blend in.'));
+      : [clue, round.imposters.length > 1 && 'There is one more imposter', 'Blend in'].filter(Boolean).join('. ') + '.');
     $('secret').replaceChildren(imposter ? 'You are the imposter' : round.word, small);
     card.classList.add('open');
     Sound.flip();
@@ -364,8 +395,27 @@
     }));
     $('turn-next').textContent = lastOfLap ? 'Vote' : `Next: ${players[round.order[now + 1]].name}`;
     $('turn-vote').textContent = lastOfLap ? 'Another clue round' : 'Vote now';
-    show('clues', player.color);
+    const here = show('clues', player.color);
+    runTimer(here);
     move($('turn-name'), [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 280);
+  }
+  // On Hard, the timer only nags: the table decides what a late clue costs.
+  async function runTimer(here) {
+    const { seconds } = R.LEVELS[save.level];
+    const [fill, label] = $('timer').children;
+    $('timer').hidden = !seconds;
+    $('timer').classList.remove('over');
+    if (!seconds) return;
+    move(fill, [{ transform: 'none' }, { transform: 'scaleX(0)' }], seconds * 1000, 'linear', { fill: 'forwards' });
+    for (let left = seconds; left > 0; left--) {
+      label.textContent = left;
+      if (left <= 5) Sound.tick();
+      await wait(1000);
+      if (here !== visit) return;
+    }
+    label.textContent = 'Time is up';
+    $('timer').classList.add('over');
+    Sound.drum();
   }
   const nextTurn = () => { turn++; Sound.pop(); drawTurn(); };
   const lapDone = () => turn % players.length === players.length - 1;
@@ -377,6 +427,7 @@
     accused = [];
     $('suspects').replaceChildren(...players.map((p, i) => {
       const b = make('button', p.name, p);
+      b.append(icon('tick'));
       b.onclick = () => {
         accused = accused.includes(i) ? accused.filter((a) => a !== i) : [...accused, i].slice(-round.imposters.length);
         Sound.pop();
@@ -391,7 +442,7 @@
   function drawVote() {
     const n = round.imposters.length;
     $('vote-title').textContent = n > 1 ? 'Who are the imposters?' : 'Who is the imposter?';
-    $('vote-help').textContent = `Count to three and all point at someone. Tap the ${n > 1 ? 'two players' : 'player'} with the most votes. If it is a tie, give one more clue each and point again.`;
+    $('vote-help').textContent = `Tap the ${n > 1 ? 'two players' : 'player'} with the most votes. If it is a tie, point again.`;
     [...$('suspects').children].forEach((b, i) => b.setAttribute('aria-pressed', accused.includes(i)));
     $('accuse').disabled = accused.length !== n;
     $('accuse').textContent = accused.length === n ? `Accuse ${names(accused)}` : `Pick ${n - accused.length}${accused.length ? ' more' : ''}`;
@@ -431,44 +482,57 @@
     showResult();
   };
 
+  // Result: 'caught' (last guess), 'guess' (was it right?), then 'end'
+  function stage(name) {
+    all('[data-on]').forEach((n) => { n.hidden = n.dataset.on !== name; });
+  }
+
   function showResult() {
     const caught = R.allCaught(round, accused);
-    $('result-who').textContent = `${names(round.imposters)} ${round.imposters.length > 1 ? 'were the imposters' : 'was the imposter'}.`;
+    const many = round.imposters.length > 1;
+    $('culprits').replaceChildren(...round.imposters.map((i) => {
+      const badge = make('div', '', players[i]);
+      badge.className = 'culprit';
+      badge.append(face(), players[i].name);
+      return badge;
+    }));
+    $('result-who').textContent = `${names(round.imposters)} ${many ? 'were the imposters' : 'was the imposter'}`;
     $('the-word').textContent = '';
-    $('word-box').hidden = $('guess-buttons').hidden = $('score-box').hidden = true;
-    $('last-guess').hidden = !caught;
-    show('result', caught ? HOME : players[round.imposters[0]].color);
+    $('word-card').classList.remove('open');
     if (caught) {
       $('result-title').textContent = 'Caught!';
-      $('guess-help').textContent = `One last chance: ${names(round.imposters)}, say what you think the word is. A right guess steals the win.`;
-      pop($('result-title'));
-    } else {
-      finish(false);
+      $('guess-check').textContent = `Did ${names(round.imposters)} get it right?`;
+      stage('caught');
     }
-    $('result-title').focus();
+    show('result', caught ? HOME : players[round.imposters[0]].color);
+    [...$('culprits').children].forEach((badge, i) => move(badge, [{ transform: 'translateY(-60px) rotate(20deg)', opacity: 0 }, {}], 420, SPRING, { delay: i * 120, fill: 'backwards' }));
+    if (caught) pop($('result-title')); else finish(false);
   }
   function showWord() {
-    if (!$('word-box').hidden) return;
+    if ($('word-card').classList.contains('open')) return;
     $('the-word').textContent = round.word;
-    $('word-box').hidden = false;
+    $('word-card').classList.add('open');
     Sound.flip();
-    move($('the-word'), [{ transform: 'perspective(900px) rotateX(-90deg)' }, { transform: 'perspective(900px) rotateX(0)' }], 420);
   }
-  $('show-word').onclick = () => { showWord(); $('last-guess').hidden = true; $('guess-buttons').hidden = false; };
+  $('show-word').onclick = () => { showWord(); stage('guess'); $('guess-no').focus({ preventScroll: true }); };
   $('guess-yes').onclick = () => finish(false);
   $('guess-no').onclick = () => finish(true);
 
   function finish(groupWon) {
-    players.forEach((p, i) => { p.score += R.points(round, i, groupWon); });
+    const gains = new Map(players.map((p, i) => [p, R.points(round, i, groupWon)]));
+    gains.forEach((gain, p) => { p.score += gain; });
     $('result-title').textContent = groupWon ? 'The group wins' : round.imposters.length > 1 ? 'Imposters win' : 'Imposter wins';
     showWord();
-    $('guess-buttons').hidden = true;
     $('scores').replaceChildren(...[...players].sort((a, b) => b.score - a.score).map((p) => {
-      const li = make('li', '');
-      li.append(make('span', p.name), make('span', p.score));
+      const li = make('li', '', p);
+      const part = (name, text) => { const node = make('span', text); node.className = name; return node; };
+      li.append(part('name', p.name));
+      if (gains.get(p)) li.append(part('gain', '+' + gains.get(p)));
+      li.append(part('total', p.score));
       return li;
     }));
-    $('score-box').hidden = false;
+    stage('end');
+    [...$('scores').children].forEach((li, i) => pop(li, 250 + i * 50));
     pop($('result-title'));
     party(groupWon);
     if (groupWon) Sound.groupWins(); else Sound.imposterWins();
@@ -496,9 +560,11 @@
   $('quit-yes').onclick = () => { $('quit-dialog').close(); home(); };
   // Escape is also Android's Back button.
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || screen === 'setup') return;
+    if (e.key !== 'Escape') return;
+    const open = document.querySelector('dialog[open]');
+    if (screen === 'setup' && !open) return;
     e.preventDefault();
-    if ($('quit-dialog').open) $('quit-dialog').close();
+    if (open) open.close();
     else if (round) askQuit();
     else home();
   });
