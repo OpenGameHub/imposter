@@ -75,6 +75,7 @@ The first build creates your own signing key. Android refuses to install your bu
 | Path | What it does |
 |---|---|
 | `src/words.js` | The words and their hints, grouped by category |
+| `src/lines.js` | Lines that change from round to round |
 | `src/rules.js` | Picks the word, imposters and starter, and scores a round |
 | `src/main.js` | Screens, input and animation |
 | `src/audio.js` | Sound effects, made with Web Audio |

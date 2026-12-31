@@ -18,6 +18,7 @@ Pass-the-phone word party game in plain JavaScript, also packed into an Android 
 
 - Run `node --test test/*.test.js` after every change. New rules need a test.
 - For anything visible, play it with the `playtest` skill.
+- Write game text the way a friend would say it. Lines that change every round are in `src/lines.js`.
 - To add words, edit `src/words.js`. A word belongs to one category only and needs a hint that does not give it away.
 
 Skills are in `.claude/skills/<name>/SKILL.md`.

@@ -23,9 +23,9 @@
   // Returns the cleaned name, or an error the player can act on.
   function checkName(raw, names) {
     const name = raw.trim().replace(/\s+/g, ' ');
-    if (!name) return { error: 'Type a name first.' };
-    if (names.length >= MAX_PLAYERS) return { error: `${MAX_PLAYERS} players is the limit.` };
-    if (names.some((n) => n.toLowerCase() === name.toLowerCase())) return { error: `${name} is already in. Add an initial.` };
+    if (!name) return { error: 'Who’s that? Type a name first.' };
+    if (names.length >= MAX_PLAYERS) return { error: `${MAX_PLAYERS} players is all we can fit.` };
+    if (names.some((n) => n.toLowerCase() === name.toLowerCase())) return { error: `${name} is already playing. Try a nickname?` };
     return { name };
   }
 

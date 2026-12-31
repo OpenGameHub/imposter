@@ -99,3 +99,9 @@ test('each level gives the imposter less help', () => {
   assert.strictEqual(R.clueFor({ word: 'Boss', category: 'Your own words' }, 'easy'), 'Category: Your own words');
   assert.ok(R.LEVELS.hard.seconds > 0);
 });
+
+test('card lines are close in length, so they do not give the imposter away', () => {
+  const { crew, imposter } = require('../src/lines.js');
+  const lengths = [...crew, ...imposter].map((l) => l.length);
+  assert.ok(Math.max(...lengths) - Math.min(...lengths) <= 20);
+});

@@ -2,6 +2,7 @@
   'use strict';
   const R = window.ImposterRules;
   const WORDS = window.ImposterWords;
+  const LINES = window.ImposterLines;
   const Sound = window.ImposterAudio;
   const $ = (id) => document.getElementById(id);
   const all = (selector) => [...document.querySelectorAll(selector)];
@@ -12,9 +13,9 @@
   const LOOK_MS = 450; // long enough for the card to turn and be read
 
   const NOTES = {
-    easy: 'The imposter gets a hint. If the word is Pizza, they see “Share”.',
-    medium: 'The imposter gets the category. If the word is Pizza, they see “Food”.',
-    hard: `The imposter gets nothing, and every clue has a ${R.LEVELS.hard.seconds}-second timer.`,
+    easy: 'The imposter gets a little hint. Say the word is Pizza, they’d see “Share”.',
+    medium: 'The imposter only knows the topic. Say the word is Pizza, they’d see “Food”.',
+    hard: `The imposter gets nothing at all, and you each have ${R.LEVELS.hard.seconds} seconds to talk.`,
   };
 
   // off: packs switched off, so packs added in an update start switched on.
@@ -65,6 +66,13 @@
     return svg;
   }
   all('[data-face]').forEach((slot) => slot.replaceWith(face()));
+
+  // Each kind of line is dealt like cards: all of them come up before one repeats.
+  const decks = {};
+  function line(kind) {
+    if (!decks[kind] || !decks[kind].length) decks[kind] = R.shuffle(LINES[kind]);
+    return decks[kind].pop();
+  }
 
   // Motion
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -228,15 +236,15 @@
     $('level-note').textContent = NOTES[save.level];
     all('#categories input').forEach((b) => { b.checked = !save.off.includes(b.value); });
     const own = R.parseWords(save.own).length;
-    $('own-note').textContent = own ? `${own} word${own > 1 ? 's' : ''} added. On Easy, these show the category because they have no hint.` : 'Put a comma between words.';
+    $('own-note').textContent = own ? `${own} word${own > 1 ? 's' : ''} added. We can’t make hints for these, so on Easy the imposter just hears it’s one of yours.` : 'Inside jokes welcome. Put a comma between them.';
     const packs = Object.keys(WORDS).filter((c) => !save.off.includes(c));
     const summary = packs.length === Object.keys(WORDS).length ? `All ${packs.length} categories`
       : packs.length > 3 ? `${packs.length} categories` : packs.join(', ');
-    $('words-summary').textContent = [summary, own ? `${own} of your own` : ''].filter(Boolean).join(' and ') || 'None chosen';
+    $('words-summary').textContent = [summary, own ? `${own} of your own` : ''].filter(Boolean).join(' and ') || 'Nothing picked yet';
     const missing = R.MIN_PLAYERS - players.length;
     const words = Object.keys(chosenPacks()).length;
     $('start').disabled = missing > 0 || !words;
-    $('start').textContent = missing > 0 ? `Add ${missing} more player${missing > 1 ? 's' : ''}` : words ? 'Start' : 'Pick some words';
+    $('start').textContent = missing > 0 ? `Add ${missing} more player${missing > 1 ? 's' : ''}` : words ? 'Start' : 'Pick some words first';
   }
 
   all('[name=imposters]').forEach((r) => { r.onchange = () => { save.imposters = Number(r.value); drawSetup(); }; });
@@ -284,7 +292,11 @@
   const card = $('card');
   let looked = 0; // timer that unlocks the next player
 
+  let tip = ''; // picked once per player, so a second look says the same
+
   function drawPass() {
+    tip = round.imposters.includes(seat)
+      ? (round.imposters.length > 1 ? line('partner') + ' ' : '') + line('imposter') : line('crew');
     hideCard();
     const left = players.length - seat;
     $('deck').className = left === 1 ? 'last' : left === 2 ? 'last-two' : '';
@@ -292,7 +304,7 @@
     $('pass-name').textContent = players[seat].name;
     $('card-label').textContent = 'Hold to flip';
     $('pass-next').disabled = true;
-    $('pass-next').textContent = 'Look at your card first';
+    $('pass-next').textContent = 'Peek at your card first';
     show('pass', players[seat].color);
     pop($('pass-name'));
     move(card, [{ transform: 'translateY(14px) scale(.92)' }, { transform: 'none' }], 320);
@@ -301,15 +313,14 @@
   function openCard() {
     if (card.classList.contains('open')) return;
     const imposter = round.imposters.includes(seat);
-    const clue = R.clueFor(round, save.level);
-    const small = make('small', !imposter ? 'This is the secret word.'
-      : [clue, round.imposters.length > 1 && 'There is one more imposter', 'Blend in'].filter(Boolean).join('. ') + '.');
-    $('secret').replaceChildren(imposter ? 'You are the imposter' : round.word, small);
+    const clue = imposter ? R.clueFor(round, save.level) : '';
+    const small = make('small', (clue && clue + '. ') + tip);
+    $('secret').replaceChildren(imposter ? 'You’re the imposter' : round.word, small);
     card.classList.add('open');
     Sound.flip();
     looked = setTimeout(() => {
       $('pass-next').disabled = false;
-      $('pass-next').textContent = seat + 1 < players.length ? 'Pass it on' : 'Everyone has looked';
+      $('pass-next').textContent = seat + 1 < players.length ? 'Pass it on' : 'That’s everyone';
     }, LOOK_MS);
   }
   // The secret leaves the page at once, before the card finishes turning back.
@@ -320,8 +331,8 @@
     card.classList.remove('open');
     if (screen !== 'pass') return;
     Sound.unflip();
-    if ($('pass-next').disabled) $('card-label').textContent = 'Keep holding';
-    else $('card-label').textContent = 'Hold to look again';
+    if ($('pass-next').disabled) $('card-label').textContent = 'Hold a bit longer';
+    else $('card-label').textContent = 'Forgot? Hold again';
   }
   card.onpointerdown = (e) => { if (e.isPrimary && e.button === 0) { card.setPointerCapture(e.pointerId); openCard(); } };
   card.onpointerup = card.onpointercancel = card.onlostpointercapture = card.onblur = hideCard;
@@ -387,14 +398,15 @@
     const lastOfLap = now === n - 1;
     $('round-count').textContent = `Clue round ${lap + 1}`;
     $('turn-name').textContent = player.name;
-    $('turn-what').textContent = turn === 0 ? 'starts' : 'is up';
+    $('turn-what').textContent = turn === 0 ? 'goes first' : lastOfLap ? 'goes last' : 'is next';
+    $('clue-line').textContent = line('clue');
     $('order').replaceChildren(...round.order.map((i, k) => {
       const li = make('li', players[i].name, players[i]);
       li.className = k < now ? 'done' : k === now ? 'now' : '';
       return li;
     }));
-    $('turn-next').textContent = lastOfLap ? 'Vote' : `Next: ${players[round.order[now + 1]].name}`;
-    $('turn-vote').textContent = lastOfLap ? 'Another clue round' : 'Vote now';
+    $('turn-next').textContent = lastOfLap ? 'Time to vote' : `Next: ${players[round.order[now + 1]].name}`;
+    $('turn-vote').textContent = lastOfLap ? 'One more round' : 'Vote now';
     const here = show('clues', player.color);
     runTimer(here);
     move($('turn-name'), [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 280);
@@ -413,7 +425,7 @@
       await wait(1000);
       if (here !== visit) return;
     }
-    label.textContent = 'Time is up';
+    label.textContent = 'Time’s up!';
     $('timer').classList.add('over');
     Sound.drum();
   }
@@ -441,8 +453,8 @@
   }
   function drawVote() {
     const n = round.imposters.length;
-    $('vote-title').textContent = n > 1 ? 'Who are the imposters?' : 'Who is the imposter?';
-    $('vote-help').textContent = `Tap the ${n > 1 ? 'two players' : 'player'} with the most votes. If it is a tie, point again.`;
+    $('vote-title').textContent = n > 1 ? 'Who’s faking it? Pick two' : 'Who’s faking it?';
+    $('vote-help').textContent = `Tap ${n > 1 ? 'the two names' : 'the name'} with the most fingers. Tied? Go again.`;
     [...$('suspects').children].forEach((b, i) => b.setAttribute('aria-pressed', accused.includes(i)));
     $('accuse').disabled = accused.length !== n;
     $('accuse').textContent = accused.length === n ? `Accuse ${names(accused)}` : `Pick ${n - accused.length}${accused.length ? ' more' : ''}`;
@@ -450,7 +462,7 @@
 
   // Reveal: each accused player's card turns over
   $('accuse').onclick = async () => {
-    $('reveal-title').textContent = `${names(accused)}, show us who you are`;
+    $('reveal-title').textContent = `${names(accused)}, ${line('reveal')}`;
     const cards = accused.map((i) => {
       const box = make('div', '', players[i]);
       box.className = 'verdict';
@@ -473,7 +485,7 @@
       await Promise.all([move(box, shake, 950, 'linear'), wait(1000)]);
       if (here !== visit) return;
       if (guilty) { back.classList.add('guilty'); back.append(face()); }
-      back.append(guilty ? 'Imposter!' : 'Not an imposter');
+      back.append(guilty ? 'Imposter!' : 'Innocent!');
       box.classList.add('open');
       Sound.flip();
       await wait(1100);
@@ -496,12 +508,12 @@
       badge.append(face(), players[i].name);
       return badge;
     }));
-    $('result-who').textContent = `${names(round.imposters)} ${many ? 'were the imposters' : 'was the imposter'}`;
+    $('result-who').textContent = `${names(round.imposters)} ${many ? 'were' : 'was'} faking it all along`;
     $('the-word').textContent = '';
     $('word-card').classList.remove('open');
     if (caught) {
-      $('result-title').textContent = 'Caught!';
-      $('guess-check').textContent = `Did ${names(round.imposters)} get it right?`;
+      $('result-title').textContent = line('caught');
+      $('guess-check').textContent = `Did ${names(round.imposters)} get it?`;
       stage('caught');
     }
     show('result', caught ? HOME : players[round.imposters[0]].color);
@@ -521,7 +533,7 @@
   function finish(groupWon) {
     const gains = new Map(players.map((p, i) => [p, R.points(round, i, groupWon)]));
     gains.forEach((gain, p) => { p.score += gain; });
-    $('result-title').textContent = groupWon ? 'The group wins' : round.imposters.length > 1 ? 'Imposters win' : 'Imposter wins';
+    $('result-title').textContent = line(groupWon ? 'groupWins' : 'imposterWins');
     showWord();
     $('scores').replaceChildren(...[...players].sort((a, b) => b.score - a.score).map((p) => {
       const li = make('li', '', p);
